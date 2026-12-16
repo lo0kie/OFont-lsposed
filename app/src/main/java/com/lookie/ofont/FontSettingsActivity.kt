@@ -1,5 +1,6 @@
 package com.lookie.ofont
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -22,7 +23,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -35,7 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lookie.ofont.contract.Locals
 import com.lookie.ofont.contract.SfntFormat
@@ -57,6 +56,7 @@ import io.github.suqi8.coui.kmp.preference.ArrowPreference
 import io.github.suqi8.coui.kmp.preference.ButtonPreference
 import io.github.suqi8.coui.kmp.preference.PreferenceCategory
 import io.github.suqi8.coui.kmp.preference.RadioButtonPreference
+import io.github.suqi8.coui.kmp.preference.SwitchPreference
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.theme.ColorSchemeMode
 import io.github.suqi8.coui.kmp.theme.ThemeController
@@ -130,7 +130,7 @@ private fun FontSettingsScreen() {
     var discardStagedOnDismiss by remember { mutableStateOf(false) }
     var stagedCollection by remember { mutableStateOf<StagedFontCollection?>(null) }
     var selectedFaceIndex by remember { mutableStateOf(0) }
-    val applyButtonWidth = ButtonDefaults.largeWidth()
+    var hideDesktopIcon by remember(context) { mutableStateOf(isDesktopIconHidden(context)) }
     val scrollState = rememberScrollState()
     val scrollBarAdapter = rememberScrollBarAdapter(scrollState)
 
@@ -273,12 +273,7 @@ private fun FontSettingsScreen() {
                                 onClick = {
                                     execute { controller.applyFont() }
                                 },
-                                modifier =
-                                    if (applyButtonWidth == Dp.Unspecified) {
-                                        Modifier.fillMaxWidth()
-                                    } else {
-                                        Modifier.width(applyButtonWidth)
-                                    },
+                                modifier = Modifier.fillMaxWidth(),
                                 enabled = selection.hasFont && !busy,
                                 colors = ButtonDefaults.textButtonColorsPrimary(),
                             )
@@ -304,6 +299,30 @@ private fun FontSettingsScreen() {
                                                 color = COUITheme.colorScheme.labelSecondary,
                                             )
                                         },
+                                    )
+                                }
+                                item(key = "hide-desktop-icon") {
+                                    SwitchPreference(
+                                        checked = hideDesktopIcon,
+                                        onCheckedChange = { hidden ->
+                                            setDesktopIconHidden(context, hidden)
+                                                .onSuccess { hideDesktopIcon = hidden }
+                                                .onFailure {
+                                                    OFontLog.w(
+                                                        "切换桌面图标显示状态失败：hidden=$hidden",
+                                                        it,
+                                                    )
+                                                    promptMessage =
+                                                        Locals.format(
+                                                            Locals.AppError.DESKTOP_ICON_TOGGLE_FAILED,
+                                                            "detail" to
+                                                                (it.message
+                                                                    ?: it.javaClass.simpleName),
+                                                        )
+                                                }
+                                        },
+                                        title = Locals.Ui.HIDE_DESKTOP_ICON,
+                                        summary = Locals.Ui.HIDE_DESKTOP_ICON_SUMMARY,
                                     )
                                 }
                                 item(key = "repository") {
@@ -465,4 +484,27 @@ private val FONT_PICKER_MIME_TYPES =
 
 private const val REPOSITORY_URL =
     "https://github.com/lo0kie/OFont-lsposed"
+
+private fun desktopIconAlias(context: Context): ComponentName =
+    ComponentName(
+        context.packageName,
+        "${FontSettingsActivity::class.java.packageName}.LauncherActivity",
+    )
+
+private fun isDesktopIconHidden(context: Context): Boolean =
+    context.packageManager.getComponentEnabledSetting(desktopIconAlias(context)) ==
+        PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+
+private fun setDesktopIconHidden(context: Context, hidden: Boolean): Result<Unit> =
+    runCatching {
+        context.packageManager.setComponentEnabledSetting(
+            desktopIconAlias(context),
+            if (hidden) {
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            } else {
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+            },
+            PackageManager.DONT_KILL_APP,
+        )
+    }
 

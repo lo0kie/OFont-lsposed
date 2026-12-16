@@ -12,6 +12,8 @@
     "processing": "正在处理…",
     "apply_font": "应用字体",
     "about": "关于",
+    "hide_desktop_icon": "隐藏桌面图标",
+    "hide_desktop_icon_summary": "隐藏后仍可从 LSPosed 管理器打开",
     "version": "版本",
     "unknown_version": "未知",
     "repository": "仓库地址",
@@ -48,7 +50,8 @@
     "font_file_invalid": "字体文件无效",
     "font_format_mismatch": "字体格式校验失败",
     "unable_read_selected_file": "无法读取所选文件",
-    "font_file_too_large": "字体文件超过 64 MiB"
+    "font_file_too_large": "字体文件超过 64 MiB",
+    "desktop_icon_toggle_failed": "无法修改桌面图标状态：{detail}"
   },
   "system_ui_error": {
     "operation_in_progress": "已有字体操作正在执行",
