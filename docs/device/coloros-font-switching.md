@@ -28,7 +28,12 @@ error / 字体文件未写入系统目录
 
 模块的 LSPosed 作用域为 `com.android.systemui`。SystemUI 进程域是 `platform_app`，同时拥有 `CHANGE_CONFIGURATION` 权限，可以完成文件写入和全局配置刷新。
 
-1. Hook `com.android.systemui.application.impl.SystemUIApplicationImpl#onCreate`。
+模块根据 `com.android.systemui` 的包版本隔离加载 Hook，版本无法读取时回退到 Application / 字体辅助类布局检测：
+
+- ColorOS 16（如 `16.00.12`）：使用 `com.android.systemui.SystemUIApplication` 与 `com.oplus.systemui.common.helper.SystemTypefaceHelper`。
+- ColorOS 17（如 `17.99.02`）：使用 `com.android.systemui.application.impl.SystemUIApplicationImpl` 与 `com.oplusos.systemui.common.typeface.SystemTypefaceHelper`。
+
+1. Hook 对应版本的 SystemUI Application `#onCreate`。
 2. 在 SystemUI 进程内注册字体广播桥。
 3. 模块界面发送带请求 ID 和私有 token 的应用 / 恢复广播。
 4. 字体桥从模块只读 ContentProvider 读取字体和配置。
@@ -44,6 +49,7 @@ ColorOS 的 `OplusFontUtils.createCustomizeFontFamily()` 会把自定义字体�
 
 模块会解析字体 `fvar` 表中的 `wght` 轴，并 Hook `SystemTypefaceHelper` 的字重映射与默认字体、`Typeface.create` 和 `OplusFontUtils.flipTypeface`，让自定义字体立即采用与重启后一致的状态栏字重，并在字体进入控件和 Compose 前保留系统请求的字重：
 
+- ColorOS 16 独立适配 `SystemTypefaceHelper` 的 `getClockTypeface`、`getSemiBoldTypeface`、`getSansTypeface`、`getSansSysEnType`、`getSansSysEnTypefaceFva` 和 `isDefaultTypeface`，不改动 ColorOS 17 的 Hook 路径。
 - 普通 400 使用字体声明的默认字重。
 - 500、600、700 等强调字重使用 VF 的真实 `wght` 实例，并限制在字体支持的范围内。
 - 构建出的 Typeface 按字重和斜体缓存。
@@ -64,7 +70,7 @@ ColorOS 的 `OplusFontUtils.createCustomizeFontFamily()` 会把自定义字体�
 
 ## 兼容性
 
-- 依赖 SystemUI 跨版本稳定的 Application 类 `com.android.systemui.application.impl.SystemUIApplicationImpl`。
+- ColorOS 16 与 ColorOS 17 使用各自隔离的 Application 类和 `SystemTypefaceHelper` 类。
 - 依赖 Oplus `Configuration` 中的 `mFlipFont` 字段。
 - 如果系统更新改变 Application 类名或字体刷新字段，需要同步调整实现。
 - ColorOS 会阻止 SystemUI 冷启动普通应用的 ContentProvider；从模块界面点击应用时模块进程已在前台，不会触发该限制。

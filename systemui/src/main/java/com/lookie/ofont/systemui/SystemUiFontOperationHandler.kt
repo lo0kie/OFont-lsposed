@@ -124,8 +124,8 @@ internal object SystemUiFontOperationHandler {
             if (!target.isFile || target.length() <= 0L) {
                 error(Locals.SystemUiError.FONT_NOT_WRITTEN)
             }
-            SystemUiTypefaceHooks.invalidate()
-            SystemUiTypefaceHooks.prewarm()
+            SystemUiTypefaceHooksManager.invalidate()
+            SystemUiTypefaceHooksManager.prewarm()
             refreshGlobalConfiguration()
             writeCurrentTypefaceName(context, bridgeConfig.fontName)
             writeStatus(
@@ -150,7 +150,7 @@ internal object SystemUiFontOperationHandler {
             val regularDeleted = SystemUiFontFiles.customizedRegular().delete()
             val mediumDeleted = SystemUiFontFiles.colorOsMedium().delete()
             Log.d(TAG, "字体文件删除结果：regular=$regularDeleted, medium=$mediumDeleted")
-            SystemUiTypefaceHooks.invalidate()
+            SystemUiTypefaceHooksManager.invalidate()
             refreshGlobalConfiguration()
             Settings.System.putString(
                 context.contentResolver,

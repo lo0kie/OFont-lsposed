@@ -2,7 +2,6 @@ package com.lookie.ofont.systemui
 
 import android.content.Context
 import android.util.Log
-import com.lookie.ofont.contract.FontBridge
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedModule
 import java.lang.reflect.Method
@@ -14,7 +13,14 @@ object SystemUiHookInstaller {
     private var installed = false
 
     fun install(module: XposedModule, loader: ClassLoader) {
-        SystemUiTypefaceHooks.install(module, loader)
+        val version =
+            SystemUiVersion.detect(loader)
+                ?: run {
+                    Log.w(TAG, "未适配的系统界面版本")
+                    return
+                }
+        Log.d(TAG, "系统界面版本：${version.name}")
+        SystemUiTypefaceHooksManager.install(module, loader, version)
         if (installed) {
             Log.d(TAG, "系统界面 Hook 已安装，忽略重复调用")
             return
@@ -28,11 +34,11 @@ object SystemUiHookInstaller {
         }
 
         val applicationClass =
-            runCatching { loader.loadClass(FontBridge.SYSTEM_UI_APPLICATION_CLASS) }.getOrNull()
+            runCatching { loader.loadClass(version.applicationClass) }.getOrNull()
                 ?: run {
                     Log.w(
                         TAG,
-                        "未找到系统界面 Application：${FontBridge.SYSTEM_UI_APPLICATION_CLASS}",
+                        "未找到系统界面 Application：${version.applicationClass}",
                     )
                     return
                 }
