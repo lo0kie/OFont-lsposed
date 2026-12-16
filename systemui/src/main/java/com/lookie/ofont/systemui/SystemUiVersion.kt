@@ -1,8 +1,8 @@
 package com.lookie.ofont.systemui
 
 import android.content.Context
-import android.util.Log
 import com.lookie.ofont.contract.FontBridge
+import com.lookie.ofont.log.OFontLog
 
 internal enum class SystemUiVersion(
     val majorVersion: Long,
@@ -13,7 +13,6 @@ internal enum class SystemUiVersion(
     ;
 
     companion object {
-        private const val TAG = "OFont"
         private const val VERSION_CODE_BASE = 10_000L
 
         fun detect(loader: ClassLoader): SystemUiVersion? {
@@ -21,7 +20,7 @@ internal enum class SystemUiVersion(
             if (versionCode != null && versionCode > 0L) {
                 return fromVersionCode(versionCode)
             }
-            Log.w(TAG, "无法读取系统界面版本代码，回退到类布局检测")
+            OFontLog.w("无法读取系统界面版本代码，回退到类布局检测")
             return when {
                 canLoad(loader, COLOR_OS_17.applicationClass) -> COLOR_OS_17
                 canLoad(loader, COLOR_OS_16.applicationClass) -> COLOR_OS_16
@@ -47,7 +46,7 @@ internal enum class SystemUiVersion(
                     .getPackageInfo(FontBridge.SYSTEM_UI_PACKAGE, 0)
                     .longVersionCode
             }.onFailure {
-                Log.d(TAG, "读取系统界面版本代码失败", it)
+                OFontLog.w("读取系统界面版本代码失败", it)
             }.getOrNull()
 
         private fun canLoad(loader: ClassLoader, className: String): Boolean =

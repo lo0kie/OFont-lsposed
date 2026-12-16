@@ -3,10 +3,10 @@ package com.lookie.ofont.systemui
 import android.graphics.Typeface
 import android.graphics.Paint
 import android.graphics.fonts.FontVariationAxis
-import android.util.Log
 import android.widget.TextView
 import com.lookie.ofont.contract.FontFileProcessor
 import com.lookie.ofont.contract.FontWeightAxis
+import com.lookie.ofont.log.OFontLog
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedModule
 import java.io.File
@@ -17,7 +17,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.roundToInt
 
 internal object SystemUiTypefaceHooks {
-    private const val TAG = "OFont"
     private const val OPLUS_FONT_UTILS = "com.oplus.util.OplusFontUtils"
     private const val OPLUS_TYPEFACE_INJECTOR = "android.graphics.OplusTypefaceInjector"
     private const val SYSTEM_TYPEFACE_HELPER =
@@ -55,7 +54,7 @@ internal object SystemUiTypefaceHooks {
 
         val fontUtilsClass =
             runCatching { Class.forName(OPLUS_FONT_UTILS, false, loader) }.getOrElse {
-                Log.w(TAG, "未找到 ColorOS 字体工具：$OPLUS_FONT_UTILS", it)
+                OFontLog.w("未找到 ColorOS 字体工具：$OPLUS_FONT_UTILS", it)
                 return
             }
         val methods =
@@ -78,7 +77,7 @@ internal object SystemUiTypefaceHooks {
                             resolve(typefaceExt, paint) ?: chain.proceed()
                         }
                 }.onFailure {
-                    Log.e(TAG, "字重 Hook 安装失败：${method.name}", it)
+                    OFontLog.e("字重 Hook 安装失败：${method.name}", it)
                 }.getOrNull()
             if (handle != null) hooked++
         }
@@ -87,9 +86,9 @@ internal object SystemUiTypefaceHooks {
         installSystemTypefaceHelperHook(module, loader)
         installClockWeightHook(module, loader)
         if (hooked > 0) {
-            Log.i(TAG, "ColorOS 字重 Hook 安装完成：$hooked 个落点")
+            OFontLog.i("ColorOS 字重 Hook 安装完成：$hooked 个落点")
         } else {
-            Log.w(TAG, "ColorOS 字重 Hook 安装完成：0 个落点")
+            OFontLog.w("ColorOS 字重 Hook 安装完成：0 个落点")
         }
     }
 
@@ -127,7 +126,7 @@ internal object SystemUiTypefaceHooks {
                             }
                         }
                 }.onFailure {
-                    Log.w(TAG, "精确字重 Hook 安装失败", it)
+                    OFontLog.w("精确字重 Hook 安装失败", it)
                 }.getOrNull()
             if (handle != null) hooked++
         }
@@ -160,13 +159,13 @@ internal object SystemUiTypefaceHooks {
                             }
                         }
                 }.onFailure {
-                    Log.w(TAG, "兼容字重 Hook 安装失败", it)
+                    OFontLog.w("兼容字重 Hook 安装失败", it)
                 }.getOrNull()
             if (handle != null) hooked++
         }
 
         if (hooked > 0) {
-            Log.i(TAG, "系统 Typeface 字重 Hook 安装完成：$hooked 个落点")
+            OFontLog.i("系统 Typeface 字重 Hook 安装完成：$hooked 个落点")
         }
     }
 
@@ -195,7 +194,7 @@ internal object SystemUiTypefaceHooks {
                             }
                         }
                 }.onFailure {
-                    Log.w(TAG, "默认字体 Hook 安装失败", it)
+                    OFontLog.w("默认字体 Hook 安装失败", it)
                 }.getOrNull()
             if (handle != null) hooked++
         }
@@ -217,12 +216,12 @@ internal object SystemUiTypefaceHooks {
                             }
                         }
                 }.onFailure {
-                    Log.w(TAG, "状态栏字重映射 Hook 安装失败：$name", it)
+                    OFontLog.w("状态栏字重映射 Hook 安装失败：$name", it)
                 }.getOrNull()
             if (handle != null) hooked++
         }
         if (hooked > 0) {
-            Log.i(TAG, "状态栏字重映射 Hook 安装完成：$hooked 个落点")
+            OFontLog.i("状态栏字重映射 Hook 安装完成：$hooked 个落点")
         }
     }
 
@@ -270,10 +269,10 @@ internal object SystemUiTypefaceHooks {
                         }
                     }
             }.onFailure {
-                Log.w(TAG, "时钟字重 Hook 安装失败", it)
+                OFontLog.w("时钟字重 Hook 安装失败", it)
             }.getOrNull()
         if (handle != null) {
-            Log.i(TAG, "时钟字重 Hook 安装完成")
+            OFontLog.i("时钟字重 Hook 安装完成")
         }
     }
 
@@ -422,7 +421,7 @@ internal object SystemUiTypefaceHooks {
 
     private fun logFailure(throwable: Throwable) {
         if (failureLogged.compareAndSet(false, true)) {
-            Log.w(TAG, "构建自定义字体字重失败", throwable)
+            OFontLog.w("构建自定义字体字重失败", throwable)
         }
     }
 

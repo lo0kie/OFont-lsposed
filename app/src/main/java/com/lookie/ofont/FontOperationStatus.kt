@@ -2,13 +2,14 @@ package com.lookie.ofont
 
 import android.content.Context
 import android.provider.Settings
-import android.util.Log
 import com.lookie.ofont.contract.FontBridge
-
-private const val TAG = "OFont"
+import com.lookie.ofont.contract.FontOperationCode
+import com.lookie.ofont.log.OFontLog
 
 data class FontOperationStatus(
     val state: String,
+    val code: FontOperationCode?,
+    val requestId: Long,
     val timestampMillis: Long,
     val message: String,
 )
@@ -21,7 +22,7 @@ object FontOperationStatusReader {
                 FontBridge.FONT_OPERATION_TIME_SETTING,
             )?.toLongOrNull() ?: 0L
         }.onFailure {
-            Log.d(TAG, "读取字体状态时间失败", it)
+            OFontLog.w("读取字体状态时间失败", it)
         }.getOrDefault(0L)
 
     fun read(context: Context): FontOperationStatus? =
@@ -33,11 +34,18 @@ object FontOperationStatusReader {
             val state =
                 Settings.System.getString(resolver, FontBridge.FONT_OPERATION_STATE_SETTING)
                     ?: return null
+            val code =
+                FontOperationCode.fromValue(
+                    Settings.System.getString(resolver, FontBridge.FONT_OPERATION_CODE_SETTING),
+                )
+            val requestId =
+                Settings.System.getString(resolver, FontBridge.FONT_OPERATION_REQUEST_SETTING)
+                    ?.toLongOrNull() ?: 0L
             val message =
                 Settings.System.getString(resolver, FontBridge.FONT_OPERATION_MESSAGE_SETTING) ?: ""
-            FontOperationStatus(state, timestamp, message)
+            FontOperationStatus(state, code, requestId, timestamp, message)
         }.onFailure {
-            Log.d(TAG, "读取字体状态失败", it)
+            OFontLog.w("读取字体状态失败", it)
         }.getOrNull()
 }
 

@@ -9,17 +9,17 @@ import android.net.Uri
 import android.os.Binder
 import android.os.ParcelFileDescriptor
 import android.os.Process
-import android.util.Log
 import com.lookie.ofont.contract.FontBridge
 import com.lookie.ofont.contract.Locals
 import com.lookie.ofont.contract.SfntFormat
+import com.lookie.ofont.log.OFontLog
 import java.io.FileNotFoundException
 
 class FontBridgeProvider : ContentProvider() {
     private lateinit var repository: FontSelectionRepository
 
     override fun onCreate(): Boolean {
-        Log.i(TAG, "字体配置 Provider 已启动")
+        OFontLog.i("字体配置 Provider 已启动")
         repository = FontSelectionRepository(requireNotNull(context))
         return true
     }
@@ -39,8 +39,7 @@ class FontBridgeProvider : ContentProvider() {
         }
         val selectionSnapshot = repository.snapshot()
         val columns = projection?.map { it } ?: DEFAULT_COLUMNS
-        Log.d(
-            TAG,
+        OFontLog.d(
             "读取字体配置：columns=$columns, enabled=${selectionSnapshot.enabled}, " +
                 "hasFont=${selectionSnapshot.hasFont}, name=${selectionSnapshot.fontName}",
         )
@@ -73,7 +72,7 @@ class FontBridgeProvider : ContentProvider() {
             throw FileNotFoundException(Locals.FontBridgeError.NO_FONT_SELECTED)
         }
         val file = repository.storedFontFile()
-        Log.d(TAG, "打开字体文件：path=${file.absolutePath}, size=${file.length()}")
+        OFontLog.d("打开字体文件：path=${file.absolutePath}, size=${file.length()}")
         return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
     }
 
@@ -96,7 +95,7 @@ class FontBridgeProvider : ContentProvider() {
     private fun enforceTrustedCaller() {
         val caller = Binder.getCallingUid()
         if (caller == Process.myUid()) {
-            Log.d(TAG, "允许 Provider 内部访问")
+            OFontLog.d("允许 Provider 内部访问")
             return
         }
         val expected =
@@ -110,18 +109,17 @@ class FontBridgeProvider : ContentProvider() {
                     ?.uid
             }.getOrNull()
         if (expected == null) {
-            Log.e(TAG, "无法获取系统界面 UID")
+            OFontLog.e("无法获取系统界面 UID")
             throw SecurityException(Locals.FontBridgeError.SYSTEM_UI_UNAVAILABLE)
         }
         if (caller != expected) {
-            Log.w(TAG, "拒绝字体配置访问：callerUid=$caller")
+            OFontLog.w("拒绝字体配置访问：callerUid=$caller")
             throw SecurityException(Locals.FontBridgeError.CALLER_NOT_SYSTEM_UI)
         }
-        Log.d(TAG, "允许系统界面访问字体配置：callerUid=$caller")
+        OFontLog.d("允许系统界面访问字体配置：callerUid=$caller")
     }
 
     companion object {
-        private const val TAG = "OFont"
         private val DEFAULT_COLUMNS =
             listOf(
                 FontBridge.COLUMN_ENABLED,

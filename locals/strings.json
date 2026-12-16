@@ -51,6 +51,7 @@
     "font_file_too_large": "字体文件超过 64 MiB"
   },
   "system_ui_error": {
+    "operation_in_progress": "已有字体操作正在执行",
     "unable_read_config": "无法读取模块字体配置",
     "unknown_operation": "未知字体操作",
     "takeover_disabled": "字体接管已关闭",
@@ -66,7 +67,8 @@
     "activity_manager_unavailable": "ActivityManager 服务不可用",
     "unable_connect_activity_manager": "无法连接 ActivityManager",
     "missing_font_config_field": "系统配置缺少字体字段",
-    "missing_flip_font_field": "系统配置缺少 mFlipFont"
+    "missing_flip_font_field": "系统配置缺少 mFlipFont",
+    "internal_error": "系统字体操作失败"
   },
   "font_bridge_error": {
     "unknown_config_uri": "Unknown config URI: {uri}",

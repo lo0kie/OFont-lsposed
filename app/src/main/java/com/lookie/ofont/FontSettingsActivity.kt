@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lookie.ofont.contract.Locals
 import com.lookie.ofont.contract.SfntFormat
+import com.lookie.ofont.log.OFontLog
 import io.github.suqi8.coui.kmp.basic.ButtonDefaults
 import io.github.suqi8.coui.kmp.basic.BasicComponent
 import io.github.suqi8.coui.kmp.basic.Card
@@ -117,6 +118,8 @@ private fun FontSettingsScreen() {
                         context.packageName,
                         PackageManager.PackageInfoFlags.of(0),
                     ).versionName
+            }.onFailure {
+                OFontLog.d("读取应用版本失败", it)
             }.getOrNull().orEmpty().ifBlank { Locals.Ui.UNKNOWN_VERSION }
         }
     val scope = rememberCoroutineScope()
@@ -315,6 +318,8 @@ private fun FontSettingsScreen() {
                                                         Uri.parse(REPOSITORY_URL),
                                                     ),
                                                 )
+                                            }.onFailure {
+                                                OFontLog.w("打开仓库地址失败", it)
                                             }
                                         },
                                     )

@@ -3,7 +3,6 @@ package com.lookie.ofont
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
-import android.util.Log
 import com.github.khoben.libwoff2dec.Woff2Decoder
 import com.lookie.ofont.contract.Locals
 import com.lookie.ofont.contract.FontFileInfo
@@ -11,11 +10,10 @@ import com.lookie.ofont.contract.FontFileProcessor
 import com.lookie.ofont.contract.FontFormat
 import com.lookie.ofont.contract.FontFormatDetector
 import com.lookie.ofont.contract.SfntFormat
+import com.lookie.ofont.log.OFontLog
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-
-private const val TAG = "OFont"
 
 class FontSelectionRepository(private val context: Context) {
     private val preferences =
@@ -47,7 +45,7 @@ class FontSelectionRepository(private val context: Context) {
     }
 
     fun clearSelection() {
-        Log.d(TAG, "清除本地字体选择")
+        OFontLog.d("清除本地字体选择")
         preferences
             .edit()
             .remove(KEY_ENABLED)
@@ -59,7 +57,7 @@ class FontSelectionRepository(private val context: Context) {
     }
 
     fun importFont(uri: Uri): FontImportStaging {
-        Log.d(TAG, "准备导入字体：uri=$uri")
+        OFontLog.d("准备导入字体：uri=$uri")
         try {
             clearWorkDirectory()
             workDirectory.mkdirs()
@@ -70,8 +68,7 @@ class FontSelectionRepository(private val context: Context) {
             val format =
                 FontFormatDetector.detect(readHeader(sourceFile), sourceFile.length())
                     ?: error(Locals.AppError.UNSUPPORTED_FONT_FORMAT)
-            Log.d(
-                TAG,
+            OFontLog.d(
                 "字体文件已复制：name=$displayName, bytes=${sourceFile.length()}, format=$format",
             )
 
@@ -79,14 +76,14 @@ class FontSelectionRepository(private val context: Context) {
                 when (format) {
                     FontFormat.TTF, FontFormat.OTF, FontFormat.COLLECTION -> sourceFile
                     FontFormat.WOFF -> {
-                        Log.d(TAG, "解码 WOFF 字体")
+                        OFontLog.d("解码 WOFF 字体")
                         val decoded = File(workDirectory, DECODED_FILE_NAME)
                         FontFileProcessor.decodeWoff(sourceFile, decoded)
                         decoded
                     }
 
                     FontFormat.WOFF2 -> {
-                        Log.d(TAG, "解码 WOFF2 字体")
+                        OFontLog.d("解码 WOFF2 字体")
                         val decoded = File(workDirectory, DECODED_FILE_NAME)
                         val success =
                             runCatching {
@@ -111,14 +108,16 @@ class FontSelectionRepository(private val context: Context) {
 
             return when (val info = FontFileProcessor.inspect(preparedFile)) {
                 is FontFileInfo.Single -> {
-                    Log.d(TAG, "识别为单字体：family=${info.face.familyName}, format=${info.face.format}")
+                    OFontLog.d(
+                        "识别为单字体：family=${info.face.familyName}, format=${info.face.format}",
+                    )
                     commitSingleFont(preparedFile, displayName, info.face.format)
                     clearWorkDirectory()
                     FontImportStaging.Ready(snapshot())
                 }
 
                 is FontFileInfo.Collection -> {
-                    Log.d(TAG, "识别为字体集：faces=${info.faces.size}")
+                    OFontLog.d("识别为字体集：faces=${info.faces.size}")
                     val collection =
                         StagedFontCollection(
                             displayName = displayName,
@@ -140,7 +139,7 @@ class FontSelectionRepository(private val context: Context) {
     }
 
     fun commitStagedFace(collection: StagedFontCollection, faceIndex: Int): FontSelection {
-        Log.d(TAG, "提取字体面：name=${collection.displayName}, index=$faceIndex")
+        OFontLog.d("提取字体面：name=${collection.displayName}, index=$faceIndex")
         val face =
             collection.faces.firstOrNull { it.index == faceIndex }
                 ?: error(Locals.FontFileError.FACE_INDEX_MISSING)
@@ -170,7 +169,7 @@ class FontSelectionRepository(private val context: Context) {
     }
 
     private fun commitSingleFont(source: File, displayName: String, format: SfntFormat) {
-        Log.d(TAG, "保存单字体：name=$displayName, format=$format")
+        OFontLog.d("保存单字体：name=$displayName, format=$format")
         fontDirectory.mkdirs()
         val temporary = File(fontDirectory, TEMP_FONT_NAME)
         temporary.delete()
@@ -236,7 +235,7 @@ class FontSelectionRepository(private val context: Context) {
 
     private fun clearWorkDirectory() {
         runCatching { workDirectory.deleteRecursively() }.onFailure {
-            Log.d(TAG, "清理字体临时目录失败", it)
+            OFontLog.w("清理字体临时目录失败", it)
         }
     }
 
@@ -251,7 +250,7 @@ class FontSelectionRepository(private val context: Context) {
                 StandardCopyOption.ATOMIC_MOVE,
             )
         }.getOrElse {
-            Log.d(TAG, "原子替换失败，改为普通替换", it)
+            OFontLog.w("原子替换失败，改为普通替换", it)
             Files.move(sourcePath, targetPath, StandardCopyOption.REPLACE_EXISTING)
         }
     }

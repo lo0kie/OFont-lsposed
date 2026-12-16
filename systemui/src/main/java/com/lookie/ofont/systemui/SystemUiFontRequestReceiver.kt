@@ -4,11 +4,10 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.util.Log
 import com.lookie.ofont.contract.FontBridge
+import com.lookie.ofont.log.OFontLog
 
 internal object SystemUiFontRequestReceiver {
-    private const val TAG = "OFont"
     private val lock = Any()
 
     @Volatile
@@ -16,30 +15,30 @@ internal object SystemUiFontRequestReceiver {
 
     fun install(context: Context) {
         if (installed) {
-            Log.d(TAG, "系统界面字体广播桥已存在")
+            OFontLog.d("系统界面字体广播桥已存在")
             return
         }
         val appContext = context.applicationContext ?: context
         synchronized(lock) {
             if (installed) return
-            Log.d(TAG, "注册系统界面字体广播桥")
+            OFontLog.d("注册系统界面字体广播桥")
             val receiver =
                 object : BroadcastReceiver() {
                     override fun onReceive(receivingContext: Context, intent: Intent) {
                         val action = intent.action
                         if (action == null) {
-                            Log.d(TAG, "忽略无 Action 的广播")
+                            OFontLog.d("忽略无 Action 的广播")
                             return
                         }
                         if (
                             action != FontBridge.ACTION_APPLY_FONT &&
                                 action != FontBridge.ACTION_RESTORE_DEFAULT
                         ) {
-                            Log.d(TAG, "忽略无关广播：$action")
+                            OFontLog.d("忽略无关广播：$action")
                             return
                         }
                         val requestId = intent.getLongExtra(FontBridge.EXTRA_REQUEST_ID, 0L)
-                        Log.d(TAG, "收到字体广播：action=$action, requestId=$requestId")
+                        OFontLog.d("收到字体广播：action=$action, requestId=$requestId")
                         SystemUiFontOperationHandler.submit(
                             context = appContext,
                             action = action,
@@ -57,9 +56,9 @@ internal object SystemUiFontRequestReceiver {
                 appContext.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
             }.onSuccess {
                 installed = true
-                Log.i(TAG, "系统界面字体广播桥已注册")
+                OFontLog.i("系统界面字体广播桥已注册")
             }.onFailure {
-                Log.e(TAG, "系统界面字体广播桥注册失败", it)
+                OFontLog.e("系统界面字体广播桥注册失败", it)
             }
         }
     }

@@ -29,6 +29,8 @@ object FontBridge {
     const val DEFAULT_FONT_PACKAGE = "com.monotype.android.font.system.default.font"
 
     const val FONT_OPERATION_STATE_SETTING = "oplus_font_override_state"
+    const val FONT_OPERATION_CODE_SETTING = "oplus_font_override_code"
+    const val FONT_OPERATION_REQUEST_SETTING = "oplus_font_override_request"
     const val FONT_OPERATION_TIME_SETTING = "oplus_font_override_time"
     const val FONT_OPERATION_MESSAGE_SETTING = "oplus_font_override_message"
 

@@ -50,6 +50,8 @@ OFont 是一个面向 ColorOS 17 / Android 17 的 LSPosed 模块, 使用 ColorOS
 adb logcat -s OFont:*
 ```
 
+模块日志统一通过 `OFontLog` 输出，跨进程错误回执会附带错误码和请求 ID。
+
 ## 项目
 
 - 源码: https://github.com/lo0kie/OFont-lsposed

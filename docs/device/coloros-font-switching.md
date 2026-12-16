@@ -39,9 +39,16 @@ error / 字体文件未写入系统目录
 4. 字体桥从模块只读 ContentProvider 读取字体和配置。
 5. 写入 `/data/format_unclear/font/Customized-Regular.ttf`。
 6. 读取当前全局 `Configuration`，修改 `mFlipFont`，调用 `IActivityManager.updateConfiguration`。
-7. 在 `Settings.System` 写入状态回执，模块界面轮询并显示结果。
+7. 在 `Settings.System` 写入状态回执（`state`、`code`、`requestId`、`message`、`time`），模块界面按 `requestId` 轮询并显示结果。
 
 恢复默认时删除自定义字体文件，再走相同的全局配置刷新路径。
+
+## 日志与错误回执
+
+- 所有日志统一通过 `com.lookie.ofont.log.OFontLog` 输出，Tag 固定为 `OFont`。
+- 所有操作结果统一使用 `FontOperationCode` 错误码，并写入 `oplus_font_override_code`；请求 ID 写入 `oplus_font_override_request`。
+- 有效请求的成功、占位冲突、配置读取失败、未知操作和执行失败都会写回执；重复请求复用已有回执，未授权广播不写回执。
+- Release 包会移除 `OFontLog.d` 级别的调试日志，保留 `i/w/e` 级别的生命周期、降级和错误日志。
 
 ## 字重处理
 
