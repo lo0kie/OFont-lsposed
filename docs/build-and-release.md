@@ -67,6 +67,6 @@ https://github.com/Xposed-Modules-Repo/io.github.lo0kie.ofont
    - 无法使用 Fine-grained token 时, 使用 Classic token 并勾选 `public_repo`
 6. 打开 Actions 中的 `Publish to LSPosed`, 手动运行并填写源码 Release 标签, 例如 `v1.0.0`
 
-`Publish to LSPosed` 会校验标签与版本号, 下载源码 Release 中已经签名的 APK 而不重新构建, 然后以 `<versionCode>-<versionName>` 作为模块仓库标签发布. 当前版本对应的标签是 `1-1.0.0`.
+`Publish to LSPosed` 会校验标签与版本号, 下载源码 Release 中已经签名的 APK 而不重新构建, 然后以 `<versionCode>-<versionName>` 作为模块仓库标签发布. 例如 `versionCode=2`, `versionName=1.0.1` 对应的模块标签是 `2-1.0.1`.
 
 后续发版时, 同时递增 `versionCode` 和 `versionName`, 推送新的源码标签并等待 `Release` 完成, 再手动运行 `Publish to LSPosed`.
