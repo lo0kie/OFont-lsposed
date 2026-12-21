@@ -1,5 +1,6 @@
 package com.lookie.ofont.systemui
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
 import android.net.Uri
@@ -11,25 +12,64 @@ import com.lookie.ofont.log.OFontLog
 import java.io.File
 import java.io.FileOutputStream
 import java.lang.reflect.Field
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.Random
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal object SystemUiFontOperationHandler {
+    private const val RECENT_REQUEST_ID_LIMIT = 32
+    private const val CURRENT_TYPEFACE_NAME_WRITE_ATTEMPTS = 2
+
     private val executor =
         Executors.newSingleThreadExecutor { runnable ->
             Thread(runnable, "OFontBridge").apply { isDaemon = true }
         }
+    private val dispatcherExecutor =
+        Executors.newSingleThreadExecutor { runnable ->
+            Thread(runnable, "OFontBridgeDispatch").apply { isDaemon = true }
+        }
+    private val prewarmExecutor =
+        Executors.newSingleThreadExecutor { runnable ->
+            Thread(runnable, "OFontPrewarm").apply { isDaemon = true }
+        }
     private val busy = AtomicBoolean(false)
-
-    @Volatile
-    private var lastRequestId = 0L
+    private val recentRequestIds = LinkedHashSet<Long>()
+    private val statusWriteLock = Any()
 
     @Volatile
     private var activeRequestId = 0L
 
+    @Volatile
+    private var latestPublishedStatusRequestId = 0L
+
     fun submit(context: Context, action: String, requestId: Long, token: String) {
-        if (requestId != 0L && (requestId == activeRequestId || requestId == lastRequestId)) {
+        try {
+            dispatcherExecutor.execute {
+                validateAndSubmit(context, action, requestId, token)
+            }
+        } catch (throwable: Throwable) {
+            OFontLog.e("提交字体操作失败：requestId=$requestId", throwable)
+        }
+    }
+
+    private fun validateAndSubmit(
+        context: Context,
+        action: String,
+        requestId: Long,
+        token: String,
+    ) {
+        val bridgeConfig = readConfig(context)
+        if (bridgeConfig == null) {
+            OFontLog.w("无法读取模块字体配置：requestId=$requestId")
+            return
+        }
+        if (token.isEmpty() || token != bridgeConfig.token) {
+            OFontLog.w("忽略未授权的字体切换广播：requestId=$requestId")
+            return
+        }
+        if (requestId != 0L && requestId in recentRequestIds) {
             OFontLog.d("忽略重复请求：requestId=$requestId")
             return
         }
@@ -45,66 +85,11 @@ internal object SystemUiFontOperationHandler {
         }
         if (requestId != 0L) {
             activeRequestId = requestId
+            rememberRequestId(requestId)
         }
         try {
             executor.execute {
-                OFontLog.d("收到字体操作：action=$action, requestId=$requestId")
-                try {
-                    val bridgeConfig = readConfig(context)
-                    if (bridgeConfig == null) {
-                        OFontLog.w("无法读取模块字体配置：requestId=$requestId")
-                        writeStatus(
-                            context,
-                            requestId,
-                            FontOperationCode.CONFIG_UNAVAILABLE,
-                            Locals.SystemUiError.UNABLE_READ_CONFIG,
-                        )
-                        return@execute
-                    }
-                    if (token.isEmpty() || token != bridgeConfig.token) {
-                        OFontLog.w("忽略未授权的字体切换广播：requestId=$requestId")
-                        return@execute
-                    }
-                    if (requestId != 0L && requestId == lastRequestId) {
-                        OFontLog.d("忽略重复请求：requestId=$requestId")
-                        return@execute
-                    }
-                    lastRequestId = requestId
-
-                    when (action) {
-                        FontBridge.ACTION_APPLY_FONT ->
-                            applyFont(context, bridgeConfig, requestId)
-
-                        FontBridge.ACTION_RESTORE_DEFAULT ->
-                            restoreDefaultFont(context, requestId)
-
-                        else -> {
-                            OFontLog.w(
-                                "忽略未知字体操作：action=$action, requestId=$requestId",
-                            )
-                            writeStatus(
-                                context,
-                                requestId,
-                                FontOperationCode.UNKNOWN_OPERATION,
-                                Locals.SystemUiError.UNKNOWN_OPERATION,
-                            )
-                        }
-                    }
-                } catch (throwable: Throwable) {
-                    OFontLog.e("字体操作处理失败：requestId=$requestId", throwable)
-                    writeStatus(
-                        context,
-                        requestId,
-                        throwable.toErrorCode(),
-                        throwable.userMessage(),
-                    )
-                } finally {
-                    if (requestId != 0L && activeRequestId == requestId) {
-                        activeRequestId = 0L
-                    }
-                    busy.set(false)
-                    OFontLog.d("字体操作处理结束：requestId=$requestId")
-                }
+                executeOperation(context, action, bridgeConfig, requestId)
             }
         } catch (throwable: Throwable) {
             if (requestId != 0L && activeRequestId == requestId) {
@@ -121,6 +106,58 @@ internal object SystemUiFontOperationHandler {
         }
     }
 
+    private fun executeOperation(
+        context: Context,
+        action: String,
+        bridgeConfig: FontBridgeConfig,
+        requestId: Long,
+    ) {
+        OFontLog.d("收到字体操作：action=$action, requestId=$requestId")
+        try {
+            when (action) {
+                FontBridge.ACTION_APPLY_FONT ->
+                    applyFont(context, bridgeConfig, requestId)
+
+                FontBridge.ACTION_RESTORE_DEFAULT ->
+                    restoreDefaultFont(context, requestId)
+
+                else -> {
+                    OFontLog.w(
+                        "忽略未知字体操作：action=$action, requestId=$requestId",
+                    )
+                    writeStatus(
+                        context,
+                        requestId,
+                        FontOperationCode.UNKNOWN_OPERATION,
+                        Locals.SystemUiError.UNKNOWN_OPERATION,
+                    )
+                }
+            }
+        } catch (throwable: Throwable) {
+            OFontLog.e("字体操作处理失败：requestId=$requestId", throwable)
+            writeStatus(
+                context,
+                requestId,
+                throwable.toErrorCode(),
+                throwable.userMessage(),
+            )
+        } finally {
+            if (requestId != 0L && activeRequestId == requestId) {
+                activeRequestId = 0L
+            }
+            busy.set(false)
+            OFontLog.d("字体操作处理结束：requestId=$requestId")
+        }
+    }
+
+    private fun rememberRequestId(requestId: Long) {
+        recentRequestIds.add(requestId)
+        while (recentRequestIds.size > RECENT_REQUEST_ID_LIMIT) {
+            recentRequestIds.remove(recentRequestIds.first())
+        }
+    }
+
+    @SuppressLint("SetWorldReadable")
     private fun applyFont(
         context: Context,
         bridgeConfig: FontBridgeConfig,
@@ -198,32 +235,26 @@ internal object SystemUiFontOperationHandler {
                 fail(FontOperationCode.FONT_WRITE_FAILED, Locals.SystemUiError.EMPTY_FONT_FILE)
             }
             temporary.setReadable(true, false)
-            if (target.exists() && !target.delete()) {
-                fail(
-                    FontOperationCode.FONT_WRITE_FAILED,
-                    Locals.SystemUiError.CANNOT_REPLACE_FONT,
-                )
-            }
-            if (!temporary.renameTo(target)) {
-                fail(
-                    FontOperationCode.FONT_WRITE_FAILED,
-                    Locals.SystemUiError.CANNOT_WRITE_SYSTEM_FONT_DIRECTORY,
-                )
-            }
+            replaceFontFile(temporary, target)
             OFontLog.d("字体文件已替换：requestId=$requestId, ${target.absolutePath}")
             if (!target.isFile || target.length() <= 0L) {
                 fail(FontOperationCode.FONT_WRITE_FAILED, Locals.SystemUiError.FONT_NOT_WRITTEN)
             }
             SystemUiTypefaceHooksManager.invalidate()
-            SystemUiTypefaceHooksManager.prewarm()
             refreshGlobalConfiguration()
-            writeCurrentTypefaceName(context, bridgeConfig.fontName)
+            if (!writeCurrentTypefaceName(context, bridgeConfig.fontName)) {
+                OFontLog.w(
+                    "系统字体已应用，但当前字体名称回写失败：requestId=$requestId, " +
+                        "name=${bridgeConfig.fontName}",
+                )
+            }
             writeStatus(
                 context,
                 requestId,
                 FontOperationCode.OK,
                 Locals.format(Locals.Message.APPLIED_FONT, "name" to bridgeConfig.fontName),
             )
+            schedulePrewarm()
             OFontLog.i(
                 "系统字体已应用：requestId=$requestId, name=${bridgeConfig.fontName}, " +
                     "path=${target.absolutePath}",
@@ -237,28 +268,46 @@ internal object SystemUiFontOperationHandler {
     private fun restoreDefaultFont(context: Context, requestId: Long) {
         OFontLog.d("开始恢复系统默认字体：requestId=$requestId")
         runCatching {
-            val regularDeleted = SystemUiFontFiles.customizedRegular().delete()
-            val mediumDeleted = SystemUiFontFiles.colorOsMedium().delete()
+            val regularDeleted = deleteExistingFontFile(SystemUiFontFiles.customizedRegular())
+            val mediumDeleted = deleteExistingFontFile(SystemUiFontFiles.colorOsMedium())
             OFontLog.d(
                 "字体文件删除结果：requestId=$requestId, regular=$regularDeleted, " +
                     "medium=$mediumDeleted",
             )
             SystemUiTypefaceHooksManager.invalidate()
             refreshGlobalConfiguration()
-            runCatching {
-                Settings.System.putString(
-                    context.contentResolver,
-                    FontBridge.CURRENT_TYPEFACE_SETTING,
-                    FontBridge.DEFAULT_FONT_PACKAGE,
-                )
-            }.getOrElse {
-                throw SystemUiOperationException(
+            val updated =
+                runCatching {
+                    Settings.System.putString(
+                        context.contentResolver,
+                        FontBridge.CURRENT_TYPEFACE_SETTING,
+                        FontBridge.DEFAULT_FONT_PACKAGE,
+                    )
+                }.getOrElse {
+                    throw SystemUiOperationException(
+                        FontOperationCode.SYSTEM_CONFIG_FAILED,
+                        Locals.SystemUiError.SYSTEM_REJECTED_CONFIG_UPDATE,
+                        it,
+                    )
+                }
+            val currentTypeface =
+                runCatching {
+                    Settings.System.getString(
+                        context.contentResolver,
+                        FontBridge.CURRENT_TYPEFACE_SETTING,
+                    )
+                }.getOrNull()
+            if (!updated && currentTypeface != FontBridge.DEFAULT_FONT_PACKAGE) {
+                fail(
                     FontOperationCode.SYSTEM_CONFIG_FAILED,
                     Locals.SystemUiError.SYSTEM_REJECTED_CONFIG_UPDATE,
-                    it,
                 )
             }
-            writeCurrentTypefaceName(context, Locals.Message.SYSTEM_DEFAULT)
+            if (!writeCurrentTypefaceName(context, Locals.Message.SYSTEM_DEFAULT)) {
+                OFontLog.w(
+                    "系统默认字体已恢复，但当前字体名称回写失败：requestId=$requestId",
+                )
+            }
             writeStatus(
                 context,
                 requestId,
@@ -269,6 +318,64 @@ internal object SystemUiFontOperationHandler {
         }.onFailure {
             OFontLog.e("恢复系统默认字体失败：requestId=$requestId", it)
             writeStatus(context, requestId, it.toErrorCode(), it.userMessage())
+        }
+    }
+
+    private fun deleteExistingFontFile(file: File): Boolean {
+        if (!file.exists()) return false
+        val deleted =
+            runCatching { file.delete() }.getOrElse {
+                throw SystemUiOperationException(
+                    FontOperationCode.FONT_WRITE_FAILED,
+                    Locals.SystemUiError.CANNOT_DELETE_FONT,
+                    it,
+                )
+            }
+        if (deleted || !file.exists()) return true
+        fail(
+            FontOperationCode.FONT_WRITE_FAILED,
+            Locals.SystemUiError.CANNOT_DELETE_FONT,
+        )
+    }
+
+    private fun replaceFontFile(temporary: File, target: File) {
+        try {
+            Files.move(
+                temporary.toPath(),
+                target.toPath(),
+                StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING,
+            )
+        } catch (atomicFailure: Throwable) {
+            OFontLog.w("原子替换系统字体失败，改为普通替换", atomicFailure)
+            try {
+                Files.move(
+                    temporary.toPath(),
+                    target.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING,
+                )
+            } catch (throwable: Throwable) {
+                temporary.delete()
+                throw SystemUiOperationException(
+                    FontOperationCode.FONT_WRITE_FAILED,
+                    Locals.SystemUiError.CANNOT_REPLACE_FONT,
+                    throwable,
+                )
+            }
+        }
+    }
+
+    private fun schedulePrewarm() {
+        try {
+            prewarmExecutor.execute {
+                runCatching {
+                    SystemUiTypefaceHooksManager.prewarm()
+                }.onFailure {
+                    OFontLog.w("预构建字体失败", it)
+                }
+            }
+        } catch (throwable: Throwable) {
+            OFontLog.w("提交字体预构建任务失败", throwable)
         }
     }
 
@@ -380,9 +487,11 @@ internal object SystemUiFontOperationHandler {
             val method = runCatching { type.getDeclaredMethod("getOplusExtraConfiguration") }.getOrNull()
             if (method != null) {
                 method.isAccessible = true
-                return runCatching { method.invoke(configuration) }.onFailure {
-                    OFontLog.w("读取 Oplus 额外配置失败", it)
-                }.getOrNull()
+                val extra =
+                    runCatching { method.invoke(configuration) }.onFailure {
+                        OFontLog.w("读取 Oplus 额外配置失败", it)
+                    }.getOrNull()
+                if (extra != null) return extra
             }
             type = type.superclass
         }
@@ -439,17 +548,19 @@ internal object SystemUiFontOperationHandler {
             OFontLog.w("查询模块字体配置失败", it)
         }.getOrNull()
 
-    private fun writeCurrentTypefaceName(context: Context, fontName: String) {
-        runCatching {
-            Settings.System.putString(
-                context.contentResolver,
-                FontBridge.CURRENT_TYPEFACE_NAME_SETTING,
-                fontName,
-            )
-        }.onFailure {
-            OFontLog.w("写入当前字体名称失败", it)
+    private fun writeCurrentTypefaceName(context: Context, fontName: String): Boolean =
+        (0 until CURRENT_TYPEFACE_NAME_WRITE_ATTEMPTS).any {
+            runCatching {
+                Settings.System.putString(
+                    context.contentResolver,
+                    FontBridge.CURRENT_TYPEFACE_NAME_SETTING,
+                    fontName,
+                ) == true
+            }.getOrElse {
+                OFontLog.w("写入当前字体名称失败", it)
+                false
+            }
         }
-    }
 
     private fun writeStatus(
         context: Context,
@@ -463,31 +574,58 @@ internal object SystemUiFontOperationHandler {
             } else {
                 FontBridge.FONT_OPERATION_STATE_ERROR
             }
-        runCatching {
-            val resolver = context.contentResolver
-            Settings.System.putString(resolver, FontBridge.FONT_OPERATION_STATE_SETTING, state)
-            Settings.System.putString(resolver, FontBridge.FONT_OPERATION_CODE_SETTING, code.value)
-            Settings.System.putString(
-                resolver,
-                FontBridge.FONT_OPERATION_REQUEST_SETTING,
-                requestId.toString(),
-            )
-            Settings.System.putString(resolver, FontBridge.FONT_OPERATION_MESSAGE_SETTING, message)
-            Settings.System.putString(
-                resolver,
-                FontBridge.FONT_OPERATION_TIME_SETTING,
-                System.currentTimeMillis().toString(),
-            )
-        }.onSuccess {
-            OFontLog.d(
-                "写入字体状态：requestId=$requestId, code=${code.value}, state=$state, " +
-                    "message=$message",
-            )
-        }.onFailure {
-            OFontLog.e(
-                "写入字体状态失败：requestId=$requestId, code=${code.value}, state=$state",
-                it,
-            )
+        synchronized(statusWriteLock) {
+            if (
+                requestId != 0L &&
+                    requestId < latestPublishedStatusRequestId
+            ) {
+                OFontLog.d(
+                    "忽略过期字体状态回执：requestId=$requestId, " +
+                        "latest=$latestPublishedStatusRequestId",
+                )
+                return
+            }
+            runCatching {
+                val resolver = context.contentResolver
+                val failedKeys = ArrayList<String>()
+                val fields =
+                    listOf(
+                        FontBridge.FONT_OPERATION_STATE_SETTING to state,
+                        FontBridge.FONT_OPERATION_CODE_SETTING to code.value,
+                        FontBridge.FONT_OPERATION_REQUEST_SETTING to requestId.toString(),
+                        FontBridge.FONT_OPERATION_MESSAGE_SETTING to message,
+                    )
+                fields.forEach { (key, value) ->
+                    if (!Settings.System.putString(resolver, key, value)) {
+                        failedKeys += key
+                    }
+                }
+                check(failedKeys.isEmpty()) {
+                    "Settings 写入失败：${failedKeys.joinToString()}"
+                }
+                check(
+                    Settings.System.putString(
+                        resolver,
+                        FontBridge.FONT_OPERATION_TIME_SETTING,
+                        System.currentTimeMillis().toString(),
+                    ),
+                ) {
+                    "Settings 写入失败：${FontBridge.FONT_OPERATION_TIME_SETTING}"
+                }
+                if (requestId != 0L) {
+                    latestPublishedStatusRequestId = requestId
+                }
+            }.onSuccess {
+                OFontLog.d(
+                    "写入字体状态：requestId=$requestId, code=${code.value}, state=$state, " +
+                        "message=$message",
+                )
+            }.onFailure {
+                OFontLog.e(
+                    "写入字体状态失败：requestId=$requestId, code=${code.value}, state=$state",
+                    it,
+                )
+            }
         }
     }
 }

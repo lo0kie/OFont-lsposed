@@ -56,7 +56,6 @@
   },
   "system_ui_error": {
     "operation_in_progress": "已有字体操作正在执行",
-    "unable_read_config": "无法读取模块字体配置",
     "unknown_operation": "未知字体操作",
     "takeover_disabled": "字体接管已关闭",
     "cannot_read_font_file": "无法读取字体文件",
@@ -64,6 +63,7 @@
     "cannot_create_font_directory": "无法创建字体目录",
     "empty_font_file": "字体文件为空",
     "cannot_replace_font": "无法替换旧字体文件",
+    "cannot_delete_font": "无法删除系统字体文件",
     "cannot_write_system_font_directory": "无法写入系统字体目录",
     "font_not_written": "字体文件未写入系统目录",
     "system_rejected_config_update": "系统拒绝更新字体配置",

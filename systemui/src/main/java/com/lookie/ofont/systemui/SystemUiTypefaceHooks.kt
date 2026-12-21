@@ -3,6 +3,7 @@ package com.lookie.ofont.systemui
 import android.graphics.Typeface
 import android.graphics.Paint
 import android.graphics.fonts.FontVariationAxis
+import android.os.Build
 import android.widget.TextView
 import com.lookie.ofont.contract.FontFileProcessor
 import com.lookie.ofont.contract.FontWeightAxis
@@ -377,7 +378,7 @@ internal object SystemUiTypefaceHooks {
                 }.getOrElse {
                     logFailure(it)
                     return null
-                }
+                } ?: return null
             cache[key] = typeface
             return typeface
         }
@@ -385,7 +386,7 @@ internal object SystemUiTypefaceHooks {
 
     private fun shouldReplace(typefaceExt: Any?, typeface: Typeface?): Boolean {
         if (typeface == null) return true
-        if (typeface.systemFontFamilyName != null) return true
+        if (hasSystemFontFamilyName(typeface)) return true
         val extSystem =
             typefaceExt?.let { ext ->
                 val method = accessorsFor(ext.javaClass).isSystemTypeface ?: return@let null
@@ -398,10 +399,14 @@ internal object SystemUiTypefaceHooks {
 
     private fun isSystemTypeface(typeface: Typeface?): Boolean {
         if (typeface == null) return true
-        if (typeface.systemFontFamilyName != null) return true
+        if (hasSystemFontFamilyName(typeface)) return true
         val checker = systemTypefaceChecker ?: return false
         return runCatching { checker.invoke(null, typeface) as? Boolean }.getOrNull() == true
     }
+
+    private fun hasSystemFontFamilyName(typeface: Typeface): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+            typeface.systemFontFamilyName != null
 
     private fun typefaceOf(typefaceExt: Any?): Typeface? {
         if (typefaceExt == null) return null

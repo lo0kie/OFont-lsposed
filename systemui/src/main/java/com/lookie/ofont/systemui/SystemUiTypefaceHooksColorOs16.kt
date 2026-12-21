@@ -3,6 +3,7 @@ package com.lookie.ofont.systemui
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.fonts.FontVariationAxis
+import android.os.Build
 import com.lookie.ofont.contract.FontFileProcessor
 import com.lookie.ofont.contract.FontWeightAxis
 import com.lookie.ofont.log.OFontLog
@@ -27,6 +28,8 @@ internal object SystemUiTypefaceHooksColorOs16 {
     private const val DEFAULT_FONT_WEIGHT = 400
     private const val FONT_WEIGHT_MIN = 1
     private const val FONT_WEIGHT_MAX = 1000
+    private const val FVA_ENABLED_FLAG_INDEX = 0
+    private const val FVA_WEIGHT_VALUE_INDEX = 1
 
     private val installed = AtomicBoolean(false)
     private val flipHooksInstalled = AtomicBoolean(false)
@@ -286,8 +289,12 @@ internal object SystemUiTypefaceHooksColorOs16 {
                         val values = chain.args.getOrNull(0) as? IntArray
                         val state = currentState()
                         val requestedWeight =
-                            if (values != null && values.size > 1) {
-                                if (values[0] != 0) values[1] else DEFAULT_FONT_WEIGHT
+                            if (values != null && values.size > FVA_WEIGHT_VALUE_INDEX) {
+                                if (values[FVA_ENABLED_FLAG_INDEX] != 0) {
+                                    values[FVA_WEIGHT_VALUE_INDEX]
+                                } else {
+                                    DEFAULT_FONT_WEIGHT
+                                }
                             } else {
                                 null
                             }
@@ -433,7 +440,7 @@ internal object SystemUiTypefaceHooksColorOs16 {
                 }.getOrElse {
                     logFailure(it)
                     return null
-                }
+                } ?: return null
             cache[key] = typeface
             return typeface
         }
@@ -441,7 +448,7 @@ internal object SystemUiTypefaceHooksColorOs16 {
 
     private fun shouldReplace(typefaceExt: Any?, typeface: Typeface?): Boolean {
         if (typeface == null) return true
-        if (typeface.systemFontFamilyName != null) return true
+        if (hasSystemFontFamilyName(typeface)) return true
         val extSystem =
             typefaceExt?.let { ext ->
                 val method = accessorsFor(ext.javaClass).isSystemTypeface ?: return@let null
@@ -454,10 +461,14 @@ internal object SystemUiTypefaceHooksColorOs16 {
 
     private fun isSystemTypeface(typeface: Typeface?): Boolean {
         if (typeface == null) return true
-        if (typeface.systemFontFamilyName != null) return true
+        if (hasSystemFontFamilyName(typeface)) return true
         val checker = systemTypefaceChecker ?: return false
         return runCatching { checker.invoke(null, typeface) as? Boolean }.getOrNull() == true
     }
+
+    private fun hasSystemFontFamilyName(typeface: Typeface): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+            typeface.systemFontFamilyName != null
 
     private fun typefaceOf(typefaceExt: Any?): Typeface? {
         if (typefaceExt == null) return null

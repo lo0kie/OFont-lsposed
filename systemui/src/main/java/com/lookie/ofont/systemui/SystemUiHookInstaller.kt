@@ -25,9 +25,12 @@ object SystemUiHookInstaller {
         }
         OFontLog.d("开始查找系统界面 Application")
         currentApplication(loader)?.let {
-            SystemUiFontRequestReceiver.install(it)
-            installed = true
-            OFontLog.d("当前 Application 已可用，无需延迟安装")
+            if (SystemUiFontRequestReceiver.install(it)) {
+                installed = true
+                OFontLog.d("当前 Application 已可用，无需延迟安装")
+            } else {
+                OFontLog.w("当前 Application 广播桥注册失败，等待后续重试")
+            }
             return
         }
 

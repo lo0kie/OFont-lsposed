@@ -76,8 +76,18 @@ class FontBridgeProvider : ContentProvider() {
         return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
     }
 
-    override fun getType(uri: Uri): String =
-        repository.snapshot().mime ?: SfntFormat.TTF.mimeType
+    override fun getType(uri: Uri): String {
+        enforceTrustedCaller()
+        if (
+            uri.lastPathSegment != FontBridge.CONFIG_PATH &&
+                uri.lastPathSegment != FontBridge.FONT_FILE_PATH
+        ) {
+            throw IllegalArgumentException(
+                Locals.format(Locals.FontBridgeError.UNKNOWN_CONFIG_URI, "uri" to uri.toString()),
+            )
+        }
+        return repository.snapshot().mime ?: SfntFormat.TTF.mimeType
+    }
 
     override fun insert(uri: Uri, values: ContentValues?): Uri? =
         throw UnsupportedOperationException(Locals.FontBridgeError.READ_ONLY)
