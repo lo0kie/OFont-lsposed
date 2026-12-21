@@ -475,7 +475,9 @@ object FontFileProcessor {
                     }
                 if (count == 0) {
                     if (inflater.needsDictionary() || inflater.needsInput()) {
-                throw FontFormatException(Locals.FontFileError.WOFF_TABLE_DATA_INCOMPLETE)
+                        throw FontFormatException(
+                            Locals.FontFileError.WOFF_TABLE_DATA_INCOMPLETE,
+                        )
                     }
                     continue
                 }

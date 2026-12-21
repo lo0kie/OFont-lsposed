@@ -38,5 +38,31 @@ class FontFormatDetectorTest {
         assertNull(FontFormatDetector.detect("XXXX".encodeToByteArray(), 1024))
         assertNull(FontFormatDetector.detect(byteArrayOf(0x00, 0x01, 0x00, 0x00), FontFormatDetector.MAX_FONT_BYTES + 1))
     }
+
+    @Test
+    fun rejectsHeadersShorterThanFourBytes() {
+        assertNull(FontFormatDetector.detect(byteArrayOf(), FontFormatDetector.MIN_FONT_BYTES))
+        assertNull(
+            FontFormatDetector.detect(
+                byteArrayOf(0x00, 0x01, 0x00),
+                FontFormatDetector.MIN_FONT_BYTES,
+            ),
+        )
+    }
+
+    @Test
+    fun enforcesMinimumFileLengthBoundary() {
+        val header = byteArrayOf(0x00, 0x01, 0x00, 0x00)
+        assertNull(
+            FontFormatDetector.detect(
+                header,
+                FontFormatDetector.MIN_FONT_BYTES - 1,
+            ),
+        )
+        assertEquals(
+            FontFormat.TTF,
+            FontFormatDetector.detect(header, FontFormatDetector.MIN_FONT_BYTES),
+        )
+    }
 }
 

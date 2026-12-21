@@ -4,6 +4,7 @@ import java.io.ByteArrayOutputStream
 import java.nio.charset.StandardCharsets
 import java.util.zip.Deflater
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -85,6 +86,113 @@ class FontFileProcessorTest {
         assertEquals(150, axis.clamp(100))
         assertEquals(500, axis.clamp(500))
         assertEquals(700, axis.clamp(900))
+    }
+
+    @Test
+    fun rejectsTruncatedFontFile() {
+        val font = temporaryFolder.newFile("truncated.ttf")
+        font.writeBytes(ByteArray(11))
+
+        assertFontFormatError(Locals.FontFileError.FILE_INCOMPLETE) {
+            FontFileProcessor.inspect(font)
+        }
+    }
+
+    @Test
+    fun rejectsTruncatedSfntTableDirectory() {
+        val font =
+            temporaryFolder.newFile("incomplete-directory.ttf").apply {
+                writeBytes(
+                    ByteArray(12).apply {
+                        putU32(0, 0x00010000)
+                        putU16(4, 1)
+                    },
+                )
+            }
+
+        assertFontFormatError(Locals.FontFileError.FONT_DIRECTORY_INCOMPLETE) {
+            FontFileProcessor.inspect(font)
+        }
+    }
+
+    @Test
+    fun rejectsSfntTableOffsetOutsideFile() {
+        val data =
+            buildSfnt(
+                0x00010000,
+                listOf(TestTable("head", headTable())),
+            )
+        data.putU32(12 + 8, data.size)
+        val font = temporaryFolder.newFile("table-outside.ttf")
+        font.writeBytes(data)
+
+        assertFontFormatError(
+            Locals.format(Locals.FontFileError.TABLE_BOUNDS, "tag" to "head"),
+        ) {
+            FontFileProcessor.inspect(font)
+        }
+    }
+
+    @Test
+    fun rejectsCorruptWoffCompressedTable() {
+        val woff =
+            buildWoff(
+                0x00010000,
+                listOf(
+                    TestTable("head", headTable()),
+                    TestTable("name", ByteArray(4096) { index -> (index % 7).toByte() }),
+                ),
+            )
+        val nameEntryOffset = 44 + 20
+        val tableOffset = woff.readU32(nameEntryOffset + 4)
+        val compressedLength = woff.readU32(nameEntryOffset + 8)
+        val originalLength = woff.readU32(nameEntryOffset + 12)
+        assertTrue(compressedLength < originalLength)
+        assertTrue(compressedLength >= 2)
+        woff[tableOffset] = 0xFF.toByte()
+        woff[tableOffset + 1] = 0xFF.toByte()
+        val source = temporaryFolder.newFile("corrupt.woff")
+        source.writeBytes(woff)
+        val decoded = temporaryFolder.newFile("corrupt-decoded.ttf")
+
+        assertFontFormatError(Locals.FontFileError.WOFF_DECOMPRESS_FAILED) {
+            FontFileProcessor.decodeWoff(source, decoded)
+        }
+    }
+
+    @Test
+    fun rejectsSfntTableCountAboveLimit() {
+        val font =
+            temporaryFolder.newFile("too-many-tables.ttf").apply {
+                writeBytes(
+                    ByteArray(12).apply {
+                        putU32(0, 0x00010000)
+                        putU16(4, 1025)
+                    },
+                )
+            }
+
+        assertFontFormatError(Locals.FontFileError.FONT_TABLE_COUNT_INVALID) {
+            FontFileProcessor.inspect(font)
+        }
+    }
+
+    @Test
+    fun rejectsWoffTableCountAboveLimit() {
+        val woff =
+            ByteArray(44).apply {
+                putU32(0, 0x774F4646)
+                putU32(4, 0x00010000)
+                putU32(8, size)
+                putU16(12, 1025)
+            }
+        val source = temporaryFolder.newFile("too-many-tables.woff")
+        source.writeBytes(woff)
+        val decoded = temporaryFolder.newFile("too-many-tables-decoded.ttf")
+
+        assertFontFormatError(Locals.FontFileError.WOFF_TABLE_COUNT_INVALID) {
+            FontFileProcessor.decodeWoff(source, decoded)
+        }
     }
 
     private data class TestTable(val tag: String, val data: ByteArray)
@@ -302,6 +410,17 @@ class FontFileProcessorTest {
     }
 
     private fun align4(value: Int): Int = (value + 3) and 3.inv()
+
+    private fun assertFontFormatError(expected: String, block: () -> Unit) {
+        val error = assertThrows(FontFormatException::class.java, block)
+        assertEquals(expected, error.message)
+    }
+
+    private fun ByteArray.readU32(offset: Int): Int =
+        ((this[offset].toInt() and 0xFF) shl 24) or
+            ((this[offset + 1].toInt() and 0xFF) shl 16) or
+            ((this[offset + 2].toInt() and 0xFF) shl 8) or
+            (this[offset + 3].toInt() and 0xFF)
 
     private fun ByteArray.putU16(offset: Int, value: Int) {
         this[offset] = (value ushr 8).toByte()
