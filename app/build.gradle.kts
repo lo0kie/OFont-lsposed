@@ -31,13 +31,17 @@ val generatedLocalsResources =
 
 android {
     namespace = "com.lookie.ofont"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
     buildToolsVersion = "36.0.0"
 
     defaultConfig {
         applicationId = "io.github.lo0kie.ofont"
         minSdk = 33
-        targetSdk = 35
+        targetSdk = 37
         versionCode = 3
         versionName = "1.0.2"
         ndk {
@@ -72,13 +76,22 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            val releaseSigningConfig = signingConfigs.findByName("release")
+            if (releaseSigningConfig == null) {
+                logger.warn("No release signing config; the release APK will be unsigned")
+            } else {
+                signingConfig = releaseSigningConfig
+            }
         }
     }
 
     buildFeatures {
         compose = true
         buildConfig = false
+    }
+
+    lint {
+        disable += setOf("ChromeOsAbiSupport", "MissingApplicationIcon")
     }
 
     sourceSets {
@@ -119,12 +132,16 @@ dependencies {
     implementation(project(":contract"))
     implementation(project(":systemui"))
     compileOnly("io.github.libxposed:api:102.0.0")
-    implementation("androidx.activity:activity-compose:1.13.0")
-    implementation("androidx.compose.ui:ui:1.12.1")
-    implementation("io.github.suqi8.coui.kmp:coui-ui-android:2.1.0")
-    implementation("io.github.suqi8.coui.kmp:coui-preference-android:2.1.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("androidx.activity:activity-compose:1.13.1")
+    implementation("androidx.compose.ui:ui:1.13.1")
+    implementation("androidx.core:core-ktx:1.20.0")
+    implementation("io.github.suqi8.coui.kmp:coui-blur-android:2.3.0")
+    implementation("io.github.suqi8.coui.kmp:coui-ui-android:2.3.0")
+    implementation("io.github.suqi8.coui.kmp:coui-preference-android:2.3.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation("io.github.khoben.woff2-android:decoder:0.0.3")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20261213")
 }
 
 tasks.configureEach {

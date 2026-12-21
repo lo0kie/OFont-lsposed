@@ -2,7 +2,7 @@
 
 ## 本地构建
 
-需要 JDK 21、Android SDK Platform `37.0` 和 Build Tools `36.0.0`.
+需要 JDK 21、Android SDK Platform `37.2` 和 Build Tools `36.0.0`.
 
 ```powershell
 ./gradlew gate :app:assembleRelease

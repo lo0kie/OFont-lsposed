@@ -4,7 +4,11 @@ plugins {
 
 android {
     namespace = "com.lookie.ofont.systemui"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
     buildToolsVersion = "36.0.0"
     defaultConfig {
         minSdk = 33
@@ -12,6 +16,9 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
+    }
+    lint {
+        disable += setOf("PrivateApi")
     }
 }
 
@@ -27,5 +34,6 @@ kotlin {
 dependencies {
     implementation(project(":contract"))
     compileOnly("io.github.libxposed:api:102.0.0")
+    testImplementation("junit:junit:4.13.2")
 }
 
