@@ -423,6 +423,7 @@ private fun FontSettingsScreen(onFontRefreshRequired: () -> Unit) {
                 busy = true
                 scope.launch {
                     var selectNewestAfter = false
+                    var showFacePickerAfterReload = false
                     try {
                         try {
                             withContext(Dispatchers.IO) {
@@ -454,9 +455,9 @@ private fun FontSettingsScreen(onFontRefreshRequired: () -> Unit) {
 
                             is FontImportOutcome.NeedsFaceSelection -> {
                                 stagedCollection = outcome.collection
-                                facePickerVisible = true
                                 discardStagedOnDismiss = true
                                 selectedFaceIndex = outcome.collection.faces.first().index
+                                showFacePickerAfterReload = true
                             }
 
                             is FontImportOutcome.ImportFailed -> {
@@ -482,6 +483,9 @@ private fun FontSettingsScreen(onFontRefreshRequired: () -> Unit) {
                         reloadRepositoryState(preferredSelectionId)
                     } finally {
                         busy = false
+                        if (showFacePickerAfterReload) {
+                            facePickerVisible = true
+                        }
                     }
                 }
             }
@@ -792,9 +796,7 @@ private fun FontSettingsScreen(onFontRefreshRequired: () -> Unit) {
             materialStroke = dialogBlurEnabled,
             title = Locals.Dialog.SELECT_FACE_TITLE,
             onDismissRequest = {
-                if (!busy) {
-                    facePickerVisible = false
-                }
+                facePickerVisible = false
             },
             onDismissFinished = {
                 if (stagedCollection != null) {
