@@ -5,30 +5,36 @@
   },
   "ui": {
     "reset": "重置",
-    "current_font": "当前字体",
-    "no_font_selected": "尚未选择字体文件",
-    "change": "更换",
-    "select": "选择",
+    "no_font_selected": "还没有添加字体",
     "processing": "正在处理…",
     "apply_font": "应用字体",
+    "add_font": "添加字体",
+    "fonts": "字体列表",
+    "current_default_font": "当前使用默认字体",
+    "current_font_in_use": "当前使用 {name}",
     "about": "关于",
+    "remove": "删除",
     "hide_desktop_icon": "隐藏桌面图标",
     "hide_desktop_icon_summary": "隐藏后仍可从 LSPosed 管理器打开",
     "version": "版本",
     "unknown_version": "未知",
     "repository": "仓库地址",
     "uninstall_note_title": "卸载说明",
-    "uninstall_note_summary": "直接卸载不会清除字体文件，请先点击重置"
+    "uninstall_note_summary": "直接卸载不会清除字体文件，请先点击右上角的重置图标"
   },
   "dialog": {
     "select_face_title": "选择字体面",
     "cancel": "取消",
-    "import_and_apply": "导入并应用",
+    "import": "导入",
     "operation_incomplete": "操作未完成",
     "system_ui_unavailable_title": "系统界面没有响应模块的请求",
     "system_ui_unavailable_summary": "请在 Lsposed 管理器中勾选并重启系统界面后重试",
     "close": "关闭",
-    "confirm": "确定"
+    "confirm": "确定",
+    "reset_title": "重置所有内容",
+    "reset_summary": "恢复系统默认字体，并清空当前字体、历史记录和本地字体副本？不会删除原文件。",
+    "delete_history_title": "删除历史记录",
+    "delete_history_summary": "删除应用内保存的历史记录和字体副本；若正在使用，会恢复系统默认字体，不会删除原文件。"
   },
   "message": {
     "system_ui_unavailable": "系统界面没有响应模块的请求, 请在 Lsposed 管理器中勾选并重启系统界面后重试",
@@ -36,12 +42,15 @@
     "custom_font": "自定义字体",
     "system_default": "系统默认",
     "applied_font": "已应用 {name}",
-    "restored_system_default": "已恢复系统默认字体"
+    "restored_system_default": "已恢复系统默认字体",
+    "font_removed": "字体已删除"
   },
   "app_error": {
     "import_failed": "导入字体失败：{detail}",
     "send_font_request_failed": "无法发送字体请求：{detail}",
     "font_bridge_failed": "系统字体桥失败：{detail}",
+    "font_rollback_failed": "应用字体失败，且无法恢复原字体，请先恢复系统默认或重置",
+    "local_cleanup_failed": "本地字体文件清理不完整，请重试重置",
     "unsupported_font_format": "仅支持 TTF、OTF、TTC、OTC、WOFF 或 WOFF2 字体文件",
     "woff2_decoder_unavailable": "WOFF2 解压器不可用：{detail}",
     "woff2_corrupt": "WOFF2 字体损坏或无法解压",

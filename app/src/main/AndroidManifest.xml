@@ -3,6 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <queries>
+        <package android:name="com.android.documentsui" />
         <package android:name="com.android.systemui" />
     </queries>
 
