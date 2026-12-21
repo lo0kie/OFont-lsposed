@@ -50,7 +50,8 @@
     "font_file_invalid": "字体文件无效",
     "font_format_mismatch": "字体格式校验失败",
     "unable_read_selected_file": "无法读取所选文件",
-    "font_file_too_large": "字体文件超过 64 MiB",
+    "font_file_too_large": "字体文件超过 128 MiB",
+    "insufficient_storage": "设备存储空间不足",
     "desktop_icon_toggle_failed": "无法修改桌面图标状态：{detail}"
   },
   "system_ui_error": {

@@ -73,7 +73,7 @@ ColorOS 的 `OplusFontUtils.createCustomizeFontFamily()` 会把自定义字体�
 - WOFF2：通过 `woff2-android` 的原生解码器还原为 TTF/OTF 或 TTC，再按 TTC 流程选择字体面。
 - 最终写入 `/data/format_unclear/font/Customized-Regular.ttf` 的内容始终是单字体 TTF/OTF，文件名保持系统约定不变。
 
-输入文件上限为 64 MiB，转换后的单字体上限为 128 MiB。WOFF/WOFF2 内部不保留网页字体元数据，只输出系统可加载的字体数据。
+输入文件和转换后的单字体上限均为 128 MiB。WOFF/WOFF2 内部不保留网页字体元数据，只输出系统可加载的字体数据。
 
 ## 兼容性
 

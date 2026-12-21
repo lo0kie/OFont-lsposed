@@ -2,7 +2,7 @@ package com.lookie.ofont.contract
 
 object FontFormatDetector {
     const val MIN_FONT_BYTES = 16L
-    const val MAX_IMPORT_BYTES = 64L * 1024L * 1024L
+    const val MAX_IMPORT_BYTES = 128L * 1024L * 1024L
     const val MAX_FONT_BYTES = 128L * 1024L * 1024L
 
     fun detect(header: ByteArray, fileSize: Long): FontFormat? {
