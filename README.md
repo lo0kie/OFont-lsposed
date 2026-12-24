@@ -17,6 +17,7 @@ OFont 是一个面向 ColorOS 17 / Android 17 的 LSPosed 模块, 使用 ColorOS
 ## 支持范围
 
 - OnePlus PLK110 / PJD110
+- Android 15 / ColorOS 15（系统界面 `15.99.13`，一加 PJZ110）
 - Android 16 / ColorOS 16（系统界面 `16.00.12`）
 - Android 17 / ColorOS 17
 - LSPosed 作用域仅需 `com.android.systemui`

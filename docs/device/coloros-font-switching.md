@@ -31,6 +31,7 @@ error / 字体文件未写入系统目录
 模块根据 `com.android.systemui` 的包版本隔离加载 Hook，版本无法读取时回退到 Application / 字体辅助类布局检测：
 
 - ColorOS 16（如 `16.00.12`）：使用 `com.android.systemui.SystemUIApplication` 与 `com.oplus.systemui.common.helper.SystemTypefaceHelper`。
+- ColorOS 15（如 `15.99.13`）：使用与 ColorOS 16 相同的 `com.android.systemui.SystemUIApplication` 与 `com.oplus.systemui.common.helper.SystemTypefaceHelper` 布局，复用 ColorOS 16 的字重处理；该版本没有 `getSemiBoldTypeface`，对应 Hook 会跳过。
 - ColorOS 17（如 `17.99.02`）：使用 `com.android.systemui.application.impl.SystemUIApplicationImpl` 与 `com.oplusos.systemui.common.typeface.SystemTypefaceHelper`。
 
 1. Hook 对应版本的 SystemUI Application `#onCreate`。
