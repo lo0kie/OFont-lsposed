@@ -17,6 +17,7 @@ internal object SystemUiTypefaceHooksManager {
     fun install(module: XposedModule, loader: ClassLoader, version: SystemUiVersion) {
         val adapter =
             when (version) {
+                SystemUiVersion.COLOR_OS_15,
                 SystemUiVersion.COLOR_OS_16 -> ColorOs16TypefaceHooksAdapter
                 SystemUiVersion.COLOR_OS_17 -> ColorOs17TypefaceHooksAdapter
             }

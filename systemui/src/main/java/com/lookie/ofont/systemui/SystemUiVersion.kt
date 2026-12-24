@@ -8,6 +8,7 @@ internal enum class SystemUiVersion(
     val majorVersion: Long,
     val applicationClass: String,
 ) {
+    COLOR_OS_15(15L, "com.android.systemui.SystemUIApplication"),
     COLOR_OS_16(16L, "com.android.systemui.SystemUIApplication"),
     COLOR_OS_17(17L, FontBridge.SYSTEM_UI_APPLICATION_CLASS),
     ;

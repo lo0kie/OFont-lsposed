@@ -58,9 +58,9 @@ internal object SystemUiTypefaceHooksColorOs16 {
         val flipHooked = installFlipTypefaceHooks(module, loader)
         flipHooksInstalled.set(flipHooked > 0)
         if (flipHooked > 0) {
-            OFontLog.i("ColorOS 16 字重 Hook 安装完成：$flipHooked 个落点")
+            OFontLog.i("ColorOS 15/16 字重 Hook 安装完成：$flipHooked 个落点")
         } else {
-            OFontLog.w("ColorOS 16 字重 Hook 安装完成：0 个落点")
+            OFontLog.w("ColorOS 15/16 字重 Hook 安装完成：0 个落点")
         }
         installTypefaceFactoryHooks(module)
         installSystemTypefaceHelperHooks(module, loader)
@@ -94,7 +94,7 @@ internal object SystemUiTypefaceHooksColorOs16 {
                             resolve(typefaceExt, paint) ?: chain.proceed()
                         }
                 }.onFailure {
-                    OFontLog.e("ColorOS 16 字重 Hook 安装失败：${method.name}", it)
+                    OFontLog.e("ColorOS 15/16 字重 Hook 安装失败：${method.name}", it)
                 }.getOrNull()
             if (handle != null) hooked++
         }
@@ -135,7 +135,7 @@ internal object SystemUiTypefaceHooksColorOs16 {
                             }
                         }
                 }.onFailure {
-                    OFontLog.w("ColorOS 16 精确字重 Hook 安装失败", it)
+                    OFontLog.w("ColorOS 15/16 精确字重 Hook 安装失败", it)
                 }.getOrNull()
             if (handle != null) hooked++
         }
@@ -168,13 +168,13 @@ internal object SystemUiTypefaceHooksColorOs16 {
                             }
                         }
                 }.onFailure {
-                    OFontLog.w("ColorOS 16 兼容字重 Hook 安装失败", it)
+                    OFontLog.w("ColorOS 15/16 兼容字重 Hook 安装失败", it)
                 }.getOrNull()
             if (handle != null) hooked++
         }
 
         if (hooked > 0) {
-            OFontLog.i("ColorOS 16 系统 Typeface 字重 Hook 安装完成：$hooked 个落点")
+            OFontLog.i("ColorOS 15/16 系统 Typeface 字重 Hook 安装完成：$hooked 个落点")
         }
     }
 
@@ -182,7 +182,7 @@ internal object SystemUiTypefaceHooksColorOs16 {
         val helperClass =
             runCatching { Class.forName(SYSTEM_TYPEFACE_HELPER, false, loader) }.getOrNull()
         if (helperClass == null) {
-            OFontLog.w("未找到 ColorOS 16 字体辅助类：$SYSTEM_TYPEFACE_HELPER")
+            OFontLog.w("未找到 ColorOS 15/16 字体辅助类：$SYSTEM_TYPEFACE_HELPER")
             return
         }
         var hooked = 0
@@ -203,9 +203,9 @@ internal object SystemUiTypefaceHooksColorOs16 {
         hooked += hookSansSysEnTypefaceFva(module, helperClass)
         hooked += hookDefaultTypeface(module, helperClass)
         if (hooked > 0) {
-            OFontLog.i("ColorOS 16 字体辅助 Hook 安装完成：$hooked 个落点")
+            OFontLog.i("ColorOS 15/16 字体辅助 Hook 安装完成：$hooked 个落点")
         } else {
-            OFontLog.w("ColorOS 16 字体辅助 Hook 安装完成：0 个落点")
+            OFontLog.w("ColorOS 15/16 字体辅助 Hook 安装完成：0 个落点")
         }
     }
 
@@ -235,7 +235,7 @@ internal object SystemUiTypefaceHooksColorOs16 {
                         custom ?: chain.proceed()
                     }
             }.onFailure {
-                OFontLog.w("ColorOS 16 字体 Hook 安装失败：$methodName", it)
+                OFontLog.w("ColorOS 15/16 字体 Hook 安装失败：$methodName", it)
             }.getOrNull()
         return if (handle != null) 1 else 0
     }
@@ -270,7 +270,7 @@ internal object SystemUiTypefaceHooksColorOs16 {
                         custom ?: chain.proceed()
                     }
             }.onFailure {
-                OFontLog.w("ColorOS 16 字体 Hook 安装失败：getSansTypeface(String, int)", it)
+                OFontLog.w("ColorOS 15/16 字体 Hook 安装失败：getSansTypeface(String, int)", it)
             }.getOrNull()
         return if (handle != null) 1 else 0
     }
@@ -311,7 +311,7 @@ internal object SystemUiTypefaceHooksColorOs16 {
                         custom ?: chain.proceed()
                     }
             }.onFailure {
-                OFontLog.w("ColorOS 16 字体 Hook 安装失败：getSansSysEnTypefaceFva", it)
+                OFontLog.w("ColorOS 15/16 字体 Hook 安装失败：getSansSysEnTypefaceFva", it)
             }.getOrNull()
         return if (handle != null) 1 else 0
     }
@@ -333,7 +333,7 @@ internal object SystemUiTypefaceHooksColorOs16 {
                         }
                     }
             }.onFailure {
-                OFontLog.w("ColorOS 16 字体 Hook 安装失败：isDefaultTypeface", it)
+                OFontLog.w("ColorOS 15/16 字体 Hook 安装失败：isDefaultTypeface", it)
             }.getOrNull()
         return if (handle != null) 1 else 0
     }
@@ -488,7 +488,7 @@ internal object SystemUiTypefaceHooksColorOs16 {
 
     private fun logFailure(throwable: Throwable) {
         if (failureLogged.compareAndSet(false, true)) {
-            OFontLog.w("ColorOS 16 构建自定义字体字重失败", throwable)
+            OFontLog.w("ColorOS 15/16 构建自定义字体字重失败", throwable)
         }
     }
 

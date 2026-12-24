@@ -42,8 +42,8 @@ android {
         applicationId = "io.github.lo0kie.ofont"
         minSdk = 33
         targetSdk = 37
-        versionCode = 4
-        versionName = "1.1.0"
+        versionCode = 5
+        versionName = "1.1.1"
         ndk {
             abiFilters += "arm64-v8a"
         }
